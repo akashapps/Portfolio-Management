@@ -7,7 +7,7 @@
 
 ## 1. Background / Context
 
-The Excel sheet is a personal TSE (Toronto Stock Exchange)-focused stock portfolio tracker. For each stock, the owner manually records: the ticker, dividend yield, live/current price (pasted in manually), number of shares, total invested amount, a running log of every individual purchase ("lot") with date/qty/price, and a running gain/loss vs. current market price. Below the table there is a portfolio-level summary (total investment, cash, total value, profit/loss), a yearly dividend total, and a per-stock 5-year historical value snapshot (2015–2020). A separate calculation area computes an average dividend yield.
+The Excel sheet is a personal TSE (Toronto Stock Exchange)-focused stock portfolio tracker. For each stock, the owner manually records: the ticker, dividend yield, live/current price (pasted in manually), number of shares, total invested amount, a running log of every individual purchase ("lot") with date/qty/price, and a running gain/loss vs. current market price. In the original workflow, sold shares are removed by deleting purchase history; the workbook does not retain sale dates or realized gain/loss. Below the table there is a portfolio-level summary (total investment, cash, total value, profit/loss), a yearly dividend total, and a per-stock 5-year historical value snapshot (2015–2020). A separate calculation area computes an average dividend yield.
 
 The mobile app should digitize this exact workflow so the user can maintain and view their portfolio from a phone instead of an Excel file.
 
@@ -26,6 +26,9 @@ The mobile app should digitize this exact workflow so the user can maintain and 
 | E7 | Portfolio Summary Dashboard | Rows 31–35 |
 | E8 | Historical Yearly Valuation | Cols AQ–AV |
 | E9 | Cash Balance Tracking | Row 33 |
+| E10 | Sell / Disposal Tracking | New — not present in the Excel sheet |
+
+> **Source verification:** The Excel workbook has no sell transaction log or sold-lot status. The workbook removed sold shares by deleting or removing the corresponding purchase lot, so it did not preserve realized sale proceeds or realized gain/loss.
 
 ---
 
@@ -150,30 +153,68 @@ Acceptance Criteria:
 
 ---
 
+### Epic 10 — Sell / Disposal Tracking
+
+**US-10.1**
+> As a user, I want to log any sale of shares (date, quantity, price received), so I can track realized gains/losses and update my portfolio value accordingly.
+
+Acceptance Criteria:
+- Each sale entry has: sale date, number of shares, price per share.
+- A stock can have unlimited sales recorded, matching the unlimited lots feature.
+- Sales are stored individually, not just as an average.
+
+**US-10.2**
+> As a user, I want the app to automatically calculate and display the total proceeds and total gain/loss from all sales of a stock, so I can see the financial impact of my sales (new columns for "TOTAL PROCEEDS" and "TOTAL GAIN/LOSS").
+
+**US-10.3**
+> As a user, I want to view a chronological sales history per stock, so I can review my selling pattern over time.
+
+**US-10.4**
+> As a user, I want to edit or delete a previously entered sale in case of a data entry error.
+
+**US-10.5**
+> As a user, I want to mark a purchase lot as fully sold or partially sold, so that the remaining quantity stays visible and is excluded from current holdings.
+
+Acceptance Criteria:
+- Selling can apply to one lot or to a quantity split across multiple lots.
+- Partial sales automatically create the remaining quantity of the original lot instead of deleting purchase history.
+- A lot can be marked with `OPEN`, `PARTIALLY_SOLD`, or `SOLD` status.
+- The app prevents a sale from exceeding the remaining shares available.
+- Original purchase date and purchase price remain available after a sale for performance analysis.
+
+**US-10.6**
+> As a user, I want total shares held and average cost to remain consistent after sales, so that my active holdings accurately reflect only unsold shares.
+
+Acceptance Criteria:
+- Current shares equal total purchased shares minus all sold shares.
+- Remaining cost and average cost are recalculated using the app's selected cost method.
+- For v1, remaining cost and average cost use weighted-average cost. Specific-lot and FIFO selection are not required in v1.
+- Unmatched or excessive sales are rejected with a clear error.
+
+---
+
 ## 4. Non-Functional / Supporting Requirements
 
 - **Manual override:** Since the original sheet is fully manual, all auto-fetched values (live price) should remain user-editable in case of bad data.
 - **Offline support:** Core data entry (lots, dividends, cash) should work offline and sync later, consistent with a personal-tracking use case.
 - **Data export:** Ability to export the portfolio (holdings, lots, dividends) back to CSV/Excel, since the source of truth today is a spreadsheet.
-- **Currency:** All figures in CAD by default (TSE-listed securities).
+- **Currency:** CAD is the default, but the app stores one portfolio-wide currency for every holding and all summary values. Listings may be from TSE or other exchanges in v1 as long as they use the same portfolio currency.
 - **Error handling:** Replicate/replace the `#N/A` and `#DIV/0!` states seen in the sheet with clean empty/zero states rather than raw error strings.
 
 ---
 
 ## 5. Out of Scope (Not Present in Sheet, flagged for clarification)
 
-- Automated trade execution / brokerage integration
-- Tax lot accounting (ACB/adjusted cost base for CRA reporting)
-- Multi-currency or non-TSE listings
+- Multiple currencies within the same portfolio
 - Multi-user/shared portfolios
 
----
+> **V1 currency/listing scope:** The app will use one portfolio-wide currency and support listings beyond TSE, provided the entire portfolio uses the same selected currency. Individual holdings are not required to have separate currencies in v1.
 
-## 6. Suggested Prioritization (MoSCoW)
+### Future Planning (V2+)
 
-| Priority | Features |
-|---|---|
-| **Must have** | E1 Holdings, E2 Lot tracking, E4 Gain/Loss, E7 Dashboard |
-| **Should have** | E3 Live price fetch, E6 Dividend log & rollups, E9 Cash |
-| **Could have** | E5 Dividend yield analytics, E8 Historical yearly chart |
-| **Won't have (v1)** | CSV export, offline sync, brokerage integration |
+- CRA adjusted cost base (ACB) reporting
+- Specific-lot and FIFO tax matching
+- Realized gain/loss for tax reporting
+- Per-holding and per-currency valuation
+- Automatic currency conversion and multi-currency portfolios
+- Automated trade execution / brokerage integration, only after successful beta testing and product validation
